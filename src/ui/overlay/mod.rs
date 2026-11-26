@@ -700,6 +700,10 @@ pub fn is_window_interactable() -> bool {
     WINDOW_STATE.load(Ordering::SeqCst) == WINDOW_STATE_INTERACT
 }
 
+pub fn is_window_hidden() -> bool {
+    WINDOW_STATE.load(Ordering::SeqCst) == WINDOW_STATE_HIDDEN
+}
+
 pub(super) fn install() {
     imgui_api::imgui_setup_context(setup_imgui_context);
     imgui_api::imgui_smash_add_on_draw_frame(draw as _);

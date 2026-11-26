@@ -99,6 +99,7 @@ See 'Features' section below to see what these options do
 
 - `Left Trigger + Right Trigger + D-Pad Down` → Cycle between current window mode
   - Window Modes: `Hidden`, `Full Info`, `Performance Info`
+  - Arena delay/player info follows this visibility setting and starts hidden. The arena ID stays visible. Streamer Mode also hides the custom arena info.
   - In `Full Info Mode`:
     - `D-Pad Up / Down` → Select row
     - `D-Pad Left / Right` → Change value

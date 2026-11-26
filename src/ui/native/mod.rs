@@ -29,6 +29,14 @@ fn format_ping_with_interface(rtt: Option<u64>, interface_type: NetworkInterface
     }
 }
 
+fn stability_text_color(stability: NetworkStability) -> (u8, u8, u8, u8) {
+    match stability {
+        NetworkStability::Stable => (205, 255, 205, 255),
+        NetworkStability::Inconsistent => (255, 250, 205, 255),
+        NetworkStability::Unstable => (255, 205, 205, 255),
+    }
+}
+
 fn poll_station_cycle(input_snapshot: &InputSnapshot) -> i8 {
     let station_cycle_poll = input_snapshot.check_buttons_pressed_with_cooldown(&[
         ninput::Buttons::ZL | ninput::Buttons::ZR | ninput::Buttons::LEFT,
@@ -61,7 +69,6 @@ fn poll_streamer_mode(input_snapshot: &InputSnapshot) -> bool {
 pub unsafe fn update_css_ui(banner_pane1_ptr: *mut Pane) {
     static mut LAST_GAME_BANNER_TEXT: String = String::new();
     static mut CURR_STATION_INDEX: usize = 0;
-    const CELL_WIDTH: usize = 15;
 
     NATIVE_POLLER.poll();
     let input_snapshot = NATIVE_POLLER.snapshot();
@@ -149,25 +156,17 @@ pub unsafe fn update_css_ui(banner_pane1_ptr: *mut Pane) {
             let station_rp_str = station_rp
                 .map(|p| p.to_string())
                 .unwrap_or_else(|| String::from("---"));
-            let opp_cell_1 = format!("{:^width$}", station_rp_str, width = CELL_WIDTH);
-            let opp_cell_2 = format!(
-                "{:^width$}",
-                format!("{} ({})", station_latency_str, station_ping_str),
-                width = CELL_WIDTH
-            );
-            let (r, g, b, a) = match station_network_stability {
-                NetworkStability::Stable => (0, 255, 0, 255),
-                NetworkStability::Inconsistent => (255, 255, 0, 255),
-                NetworkStability::Unstable => (255, 0, 0, 255),
-            };
             let opp_name = station.get_main_account_name().unwrap_or_else(|| "???");
-            let color = (r, g, b, a);
+            let color = stability_text_color(station_network_stability);
             (
-                format!("\n{}: {} | {}", opp_name, opp_cell_1, opp_cell_2),
+                format!(
+                    "\n{}  |  RP {}  |  Delay {}  |  Ping {}",
+                    opp_name, station_rp_str, station_latency_str, station_ping_str
+                ),
                 color,
             )
         } else {
-            let color = (255, 255, 255, 255);
+            let color = (245, 248, 255, 255);
             (format!(""), color)
         };
 
@@ -176,9 +175,11 @@ pub unsafe fn update_css_ui(banner_pane1_ptr: *mut Pane) {
         } else {
             rp.to_string()
         };
-        let local_cell_1 = format!("{:^width$}", local_rp_str, width = CELL_WIDTH);
-        let local_cell_2 = format!("{:^width$}", latency.to_string(), width = CELL_WIDTH);
-        let local_line_str = format!("You: {} | {}", local_cell_1, local_cell_2);
+        let local_line_str = format!(
+            "\nYOU  |  RP {}  |  Delay {}",
+            local_rp_str,
+            latency.to_string()
+        );
 
         (format!("{}{}\0", local_line_str, station_line_str), color)
     };
@@ -205,10 +206,10 @@ pub unsafe fn update_css_ui(banner_pane1_ptr: *mut Pane) {
                 pane_tb.text_position = 8;
             }
         } else {
-            pane_tb.font_size_x = 25.48;
-            pane_tb.font_size_y = 51.0;
-            pane_tb.line_space = -8.0;
-            pane_tb.char_space = 1.0;
+            pane_tb.font_size_x = 36.72;
+            pane_tb.font_size_y = 73.44;
+            pane_tb.line_space = -2.0;
+            pane_tb.char_space = 0.3;
 
             pane_tb.set_default_material_colors();
             pane_tb.set_text_alignment(HorizontalPosition::Center, VerticalPosition::Center);
@@ -243,13 +244,27 @@ pub unsafe fn update_local_online_ui(pane_handle: *mut Pane) {
 }
 
 pub unsafe fn update_online_arena_ui(pane_handle: *mut Pane, room_id: String) {
+    static mut ORIGINAL_TEXT_STYLE: Option<(f32, f32, f32, f32)> = None;
+
     NATIVE_POLLER.poll();
     let input_snapshot = NATIVE_POLLER.snapshot();
     let streamer_mode = poll_streamer_mode(&input_snapshot);
 
     let pane_tb = (*pane_handle).as_textbox();
-    if streamer_mode {
+    let (font_size_x, font_size_y, line_space, char_space) = *ORIGINAL_TEXT_STYLE.get_or_insert((
+        pane_tb.font_size_x,
+        pane_tb.font_size_y,
+        pane_tb.line_space,
+        pane_tb.char_space,
+    ));
+    // The arena info shares the room-ID textbox, so hiding ImGui alone leaves
+    // the native delay info visible. Follow the overlay's default-hidden state.
+    if streamer_mode || crate::ui::overlay::is_window_hidden() {
         pane_tb.pos_y = -114.0;
+        pane_tb.font_size_x = font_size_x;
+        pane_tb.font_size_y = font_size_y;
+        pane_tb.line_space = line_space;
+        pane_tb.char_space = char_space;
         pane_tb.flags |= 1 << PaneFlag::IsGlobalMatrixDirty as u8;
         pane_tb.bits |= 1 << TextBoxFlag::IsPTDirty as u8;
         (*pane_tb.p_material).set_color_int(0, 0, 0, 0, 0);
@@ -289,8 +304,8 @@ pub unsafe fn update_online_arena_ui(pane_handle: *mut Pane, room_id: String) {
             .unwrap_or_else(|| String::from("---"));
         let opp_name = station.get_main_account_name().unwrap_or_else(|| "???");
         let line = format!(
-            "\n{}: {} | {} ({})",
-            opp_name, station_rp_str, station_latency_str, station_ping_str
+            "\n{}  |  {}  |  Delay {}  |  RP {}",
+            opp_name, station_ping_str, station_latency_str, station_rp_str
         );
         station_lines.push_str(line.as_str());
     }
@@ -303,16 +318,21 @@ pub unsafe fn update_online_arena_ui(pane_handle: *mut Pane, room_id: String) {
     } else {
         rp.to_string()
     };
-    let local_line_str = format!("\nYou: {} | {}", local_rp_str, latency.to_string());
-    let room_id_str = format!("ROOM ID: {}", room_id);
+    let local_line_str = format!(
+        "\nYou  |  Delay {}  |  RP {}",
+        latency.to_string(),
+        local_rp_str
+    );
+    let room_id_str = format!("Arena ID: {}", room_id);
 
-    let (r, g, b, a) = match StationConnectionManager::get_network_stability() {
-        NetworkStability::Stable => (0, 255, 0, 255),
-        NetworkStability::Inconsistent => (255, 255, 0, 255),
-        NetworkStability::Unstable => (255, 0, 0, 255),
-    };
+    let (r, g, b, a) = stability_text_color(StationConnectionManager::get_network_stability());
 
-    pane_tb.pos_y = -115.0 - (22.5 * stations.len() as f32);
+    // Keep the arena's native corner alignment with a more compact text block.
+    pane_tb.pos_y = -135.0 - (27.5 * stations.len() as f32);
+    pane_tb.font_size_x = 30.6;
+    pane_tb.font_size_y = 61.2;
+    pane_tb.line_space = -3.0;
+    pane_tb.char_space = 0.0;
     pane_tb.flags |= 1 << PaneFlag::IsGlobalMatrixDirty as u8;
     pane_tb.bits |= 1 << TextBoxFlag::IsPTDirty as u8;
     pane_tb.set_default_material_colors();

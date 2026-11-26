@@ -1,0 +1,914 @@
+# Main package: a Skyline plugin compiled for the Switch, not a desktop binary.
+# Build with cargo skyline build --release from this directory.
+# The nested core is a separate crate; use --manifest-path to test it on the host.
+[package]
+name = "kirby_assist"
+# Required by the source syntax, dependency imports, and array iteration rules.
+edition = "2021"
+# Single release-version source: logger and release builder read this value.
+version = "9.9.9"
+description = """ 
+chatgpt fixes
+Hardens recent movement controls for online sampling: held X is a single native
+update tap even before delayed jump-squat feedback, while dash pivot/walk state
+advances only from fresh fighter observations and not extra mapper polls.
+
+Adds low-priority dash-walk correction: ease the stick after a full dash and it
+holds maximum non-dash walk strength; keeping full input still permits running.
+
+Locks held physical X to one short-hop tap: X releases on native jump squat,
+remains quarantined through the jump and landing, and rearms only after release.
+
+Adds a low-priority dash-pivot correction for deliberate full-stick reversals.
+It holds the reverse for two native game updates, ignores repeated mapper polls,
+and yields to every combat, ledge, read, safety, combo, and shortcut owner.
+
+Correcction online timings for the roll,spot,grab,downsmash,etc. 
+the past few auto read features wokred good in training mode, but online 
+
+multiple more modes,
+
+
+Fixes Kirby/Yoshi roll-grab walk/brake stuttering exposed by diagnostic logs.
+Their approach may extend inward from observed roll travel; shared roll grabs
+check predicted reach/facing and protection on the same native active frame.
+Reuses existing observations; down-smash movement is unchanged. Source only,
+not built or Switch-validated.
+
+Adds diagnostic-only bounded roll-grab traces: approach/timing gates, raw-to-mapped
+Grab delivery, native startup, capture/miss and cancellation evidence. Fixed-size
+checkpoints are formatted by the background logger; general ledge snapshots are
+rate-limited. No gameplay timing changes; not built or Switch-performance-validated.
+
+Removes learned per-action input-delay compensation and runtime sampling.
+Live observations use zero extra compensation; configured move timings and
+native action acceptance checks remain in use. Not built or device-validated.
+
+
+Restores the 1.4.6 source baseline before Yoshi-only calibration. Jump-getup
+nair immediately pairs neutral jump+A for a short hop and applies full horizontal
+stick toward the opponent after native nair acceptance. Neutral-getup nair uses
+a 15-frame hitbox lead. Roll down-smash stands two world units closer to the
+ledge than the configured coverage point. Yoshi's roll tongue grab now uses its
+own fixed spot 18 world units inward from the ledge (one-unit tolerance), with
+active duration centered on vulnerable recovery and no opponent-root tracking.
+Other fighters and shared grab helpers retain the 1.4.6 implementation. No new build/device validation is claimed.
+
+Roll grabs brake before arrival, keep any usable position inside grab reach,
+and use walking corrections toward the nearest side after overshoot instead
+of reverse-dashing across the target. The first active grab frame aims up to
+three frames inside the vulnerable recovery window, with a midpoint target
+for narrow windows. Applies to shared fighter roll grabs, including Kirby/Yoshi.
+
+
+
+Y's automatic B-reverse captures opposite fighter facing on activation,
+regardless of physical stick direction, and supplies the reverse flick itself.
+
+Fixes grab requests being disabled by approach animation loops or a shared
+movement/turn budget. Native catch readiness permits the request independently
+of movement readiness. Dedicated bounded delivery holds R until acceptance,
+then uses clean release/retry edges without a special-move retry timer.
+
+Fixes Y being removed before B-reverse readiness checks. R3 restores the old
+crouch/walk-cancel turbo with one native update per phase and slight forward
+creep; older phase settings no longer slow its dedicated binding.
+
+Roll grabs approach from the nearest side, keep an already usable standing
+spot, account for stopping distance and retain the grab input until native
+acceptance or a bounded delivery window. Stance preparation cannot override rolls.
+R3 alone uses fast crouch/walk-cancel teabag; X requests paired X+ZL short hop; held L3 selects Kirby down-tilt recovery cover; Y attempts neutral-B
+reverse instead of 2-frame. L+R3 still toggles the menu; Minus toggles mash.
+Restores one-module-per-fighter source layout and fighter-specific grab reach.
+
+Completes the non-DLC compiled roster, including echoes, Pokemon forms and Miis.
+Adds fighter-specific move windows, named responses and selectable defaults,
+with reference movement statistics documented per fighter. Existing profiles
+remain intact. New stationary aerials use neutral drift/native hop forecasts.
+Adds front-only roll-smash facing and a body down-tilt roll alternative; treats
+projectile travel and resource/custom-native-state requirements explicitly.
+Dark Samus shares verified Samus recipes; Meta Knight/shoto/pellet exceptions
+avoid ambiguous generic inputs. Bayonetta fair recognizes its custom native state.
+No combo playback, runtime fighter JSON, new roster/weapon scans or networking.
+These source-checked attempts still need device calibration and build validation;
+frame-perfect contact, universal optimality and measured performance aren't claimed.
+
+L+R3 now shows/hides the menu. Minus toggles auto-mash, with cached ON/OFF
+status displayed below the five response lists. Mash starts from startup config
+and its toggle survives stock/fighter/match changes; disabling immediately releases
+cached mash takeover without disabling tech. L remains the autopilot trigger.
+
+Expands Samus with stationary homing/Super Missile coverage for Neutral, Jump,
+Roll and Drop; adds flame fair/up-air alternatives and neutral cannon f-smash.
+Missiles reuse bounded native input delivery, with a neutral primer, directional B,
+startup release and manual handback. Existing defaults and indices are preserved.
+Ranged labels explicitly flag projectile travel; no simulated arrival guarantees,
+weapon/roster scans, networking or new per-frame observation paths are added.
+
+Expands Yoshi's compiled ledge menu: neutral up-tilt/headbutt f-smash, jump
+up-air/fair, roll tongue grab, shield up-air, and risky drop fair/dair chases.
+Keeps existing defaults and indices, reuses paired aerial input/native acceptance,
+and adds spacing hints for drop fair. No new scans, services or runtime parsing.
+
+Adds cached, fighter-specific qualitative spacing hints beside punish names.
+Grabs, passive shield and automatic roll approaches omit range estimates.
+Labels describe approximate coverage, not measured maximum contact distances;
+this display change adds no gameplay observations or attack timing changes.
+
+Removed live combo playback, fighter combo libraries, combo configuration fields,
+combo target acquisition, C-stick playback overlays, and the Combo/Mode menu rows.
+L remains held ledge autopilot. Y is now always held 2-frame coverage. Automatic
+mash starts enabled in the supplied configuration and Minus toggles it. Existing
+tech, SDI, L3 creep, hidden side-D-pad slides and Down ledge trump are retained.
+L+R3 opens/closes the menu; visible D-pad edits the five saved response lists:
+Neutral, Jump, Roll, Attack and Drop. Hidden Up retains ordinary input.
+
+Adds Sonic, King K. Rool, Isabelle, Pac-Man and Little Mac as part of the original
+15 compiled profiles, now retained within the complete base-game roster.
+Keeps existing profiles, including Samus roll grab,
+immediate drop Bomb, and selectable zair responses. Sonic offers nair/tilts for
+Neutral, nair for Jump, down-smash/grab for Roll, shield-nair/grab for Attack,
+and shield/down-tilt-then-shield for Drop. Uses Sonic native move windows; no
+combos or new observation loops. Fighter JSON is not loaded.
+King K. Rool and Isabelle add 4 Neutral, 3 Jump, 2 Roll, 3 Attack and 4 Drop
+choices each. Defaults prioritize lingering nair, shield-to-nair, safe drop shield,
+and roll grab for K. Rool / down-smash for Isabelle. Extra single-move variants
+include up-air/fair, K. Rool belly flop/spike, Isabelle party popper/slingshot/turnip.
+Jump+A stay paired through squat/airborne delivery; exact native aerial motion
+confirms acceptance. Smashes use a neutral flick primer and release on startup.
+Single-move variants are bounded by native progress and hand back afterward.
+Published active windows are not extended; projectile travel and spacing remain
+limitations. No guaranteed frame-perfect contact or optimal matchup is claimed.
+Pac-Man adds nair/tilts/ghost f-smash, aerial jump coverage, long roll grab or
+lingering down-smash ghosts, shield-nair/grab/trampoline, and grounded drop
+coverage or short-hop fair. His grab has 22 native active frames; the lingering
+roll ghost choice covers a bounded 13-frame span inside its real active window.
+Little Mac defaults to grounded up tilt for Neutral/Jump, roll down-smash,
+shield-up-B, and drop shield. Alternatives include fast tilts, armored f-smash,
+a separately timed down-angled smash, grab, low sweep and explicitly labeled
+weak-aerial jokes. No default offstage hop, blind KO Punch or charge logic.
+Both reuse existing single-move delivery/acceptance paths with no new scans.
+Aerial execution is now declared in each fighter profile, separately from move
+frame data. Kirby keeps its original explicit short-hop plan. Other profiles use
+native-physics adaptive jump coverage: prefer a feasible short hop, otherwise a
+full hop. Little Mac's default grounded up-tilt remains grounded. Normal and
+shield nairs stay explicitly short unless a profile changes their policy.
+Full hops hold X through squat and buffer A only after observed takeoff; their
+forecast includes the extra input-delivery leg. Extra single-move jump aerials
+use the same profile policy. Missing native parameters retain a documented short
+fallback; unknown launch/coverage waits rather than inventing a jump speed.
+Native full-hop speed is queried only during active ledge observation. Adaptive
+height forecasts use constant-cost gravity integration within bounded windows.
+These are approximate reach/trajectory forecasts, not measured hitbox geometry.
+Range envelopes, drift and universal optimal contact still require device tuning.
+Response settings are cached until a fighter or saved choice changes; GUI strings
+are cached until a row/choice/visibility revision. The compact bottom-left UI
+still uses the existing imgui-smash host and persists through stock loss.
+
+Full ledge/movement observations and ground-support rays now run only while
+ledge/2-frame, slide, or trump needs them, rather than whenever tools are enabled.
+In-flight slide/trump attempts continue after trigger release; idle history is
+cleared without native observations. No active tool frame cadence was throttled.
+No new network/service calls, dependencies, gameplay-state writes or timing hooks.
+
+Source changes only: no build, upload or Rust tests executed for this revision.
+Formatting and static source checks do not establish runtime performance or
+online reliability. The installed 1.3.4 build is unchanged by these source edits;
+heat reduction and Switch frame-time impact require device measurement.
+
+
+Documentation update: refreshes current controls, timing, diagnostics and build
+instructions, with a single Fighters overview in the sidebar. Adds individual
+source-based pages for all 77 registered fighter identities, including five
+saved response lists, defaults, move windows and grab data. Adds a documentation
+refresh/check helper and preserves authored execution notes. Records ongoing
+docs maintenance and append-only Cargo description summaries. No gameplay
+changes, version bump, mod build or upload; documentation validation only.
+
+
+Menu readability update: shortens display-only move names while preserving
+qualitative spacing hints, action IDs, choice order and gameplay timing. Narrows
+the panel from 410 to 360 reference pixels, raises text from 17 to 19 and adds a
+small offset pass for heavier text. Labels remain cached; long options wrap.
+Updates menu/control guides and all individual fighter references from the
+compact-label aliases. Docs checks only; no mod build, upload or Switch visual
+validation performed.
+
+
+Diagnostic-only frozen calibration cards now cover Neutral, Jump, Roll, Attack and Drop responses. Completed cards show available configured move windows, hop/lead/drift, input mapping and native startup evidence, protection timing, root spacing and wait gates; full details use the existing background status.log writer. Fixed-size observation storage and cached rendering add no native queries or gameplay timing changes. Silent builds exclude the feature. Cards hide with L+R3 and clear outside battle/on fighter change. Added source fixtures and calibration documentation; mod compilation and Switch validation remain pending.
+
+
+Yoshi Neutral get-up nair now forces short-hop selection and pairs X+ZL+A, releasing Jump during squat. Its early lead is centered at 8 frames before protection expiry; fast fall is allowed only during accepted, descending nair at animation frame 15 or later. Brief horizontal nudge is retained. Diagnostic result cards/logs expose the configured fast-fall threshold. Other nair recipes are unchanged. Updated fighter/calibration guides and added source fixtures; no mod build, upload or on-device validation performed.
+
+
+Added Yoshi Neutral Bair (hit 2) as an appended saved choice: turn away on recognition, confirm native facing, then paired X+ZL short hop with directional A buffered during jump squat. Targets bair second hit at frame 14 against predicted protection expiry, with a separate configurable early lead (default zero), no C-stick tilt-cancel, drift or fast fall. Discrete hit windows 11, 14, 18–19 are recorded separately; diagnostic metadata targets only hit 2. Updated fighter/sequence guides and added source fixtures. No mod build, upload or Switch validation performed.
+
+
+README reference update: adds the current control table and copyable commands for
+documentation setup/validation, fighter-page generation, host checks, packaged
+silent/diagnostic builds, FTP dry-run/upload/verification, diagnostic logs and
+the release checklist. Documentation only; no mod build or upload performed.
+
+The README backlog is now placed near the top and split into character-specific
+calibration/fix tasks and system-level compatibility, performance and timing work.
+
+Training Modpack coexistence: defers mapper-hook installation until fighter
+callbacks so Training can resolve FIM during startup; recognizes original or
+known Skyline-patched mapper entries with unique-match validation. Chains the
+existing mapper hook. With the standard Training Modpack NRO installed, Training
+Mode requires held L for assists and passes menu/save/load/recording chords
+through unchanged. Outside Training Mode controls are unchanged. Adds resolver
+regression checks and documents the explicit recording/playback handoff.
+Diagnostic build requested for Switch validation; no live latency compensation.
+
+Adds held-L grounded defensive shielding against nearby currently active fighter
+attacks, including opponents without a ledge grab. Uses existing roster IDs,
+validated native attack-active flags and a two-frame swept root-position warning
+envelope (not exact hitbox collision or projectile tracking). Native guard
+availability, committed response/manual handback and higher-priority tools gate
+the request; shield hitstop retains guard and clearing danger returns control.
+Adds default-on autopilot_shield startup setting, geometric/config fixtures and
+control/implementation documentation. Source-only while the compatibility build
+is being tested; no new Switch build or upload for this feature.
+
+Fixes Training passthrough starving the menu's release-to-arm tracking: physical
+release samples are now observed without consuming input, editing the menu or
+running tools, and retained through first profile selection/session resets.
+Adds focused regression tests for L rearming and avoiding phantom menu taps.
+Prepares a corrected diagnostic test build; Switch confirmation remains needed.
+
+Kirby Neutral nair adds a fighter-specific walk during the existing pre-launch
+wait: 0.65 fast-walk input toward the remembered ledge anchor, aiming six world
+units inside the edge with native braking and ground-support checks. Existing
+nair timing, paired delivery, drift and other fighter/choice handlers are
+unchanged; arrival never delays the launch gate. Adds focused host regressions
+and documents the custom handler/shared-helper structure and tuning constants.
+Source only; no Switch build, upload or on-device spacing validation.
+
+Replaces the unreliable Training L-only bypass with a versioned read-only
+ownership bridge in a pinned v7.1.1 Training Modpack companion. Restores usual
+shortcuts during ordinary Training gameplay; yields for actual menus, menu-close
+cooldown, configured chords, recording/standby/lockout and playback. Keeps routing
+fresh and observes physical releases while suspended; hides the assist panel and
+stops recipe progression until Training releases input. Other battle modes and
+standalone operation keep the normal policy. Stock Training without the bridge
+disables Training assists explicitly instead of guessing input ownership. Adds
+host bridge/handoff regressions, a pinned sparse-source preparation/build helper
+and updated controls/integration docs. Matched NROs require Switch validation;
+this does not establish zero conflicts with arbitrary mods.
+
+Withdraws the companion Training bridge and its preparation tooling. Replaces
+it with a small diagnostic-only, stock-Training workaround gated by diagnostic
+feature + detected Training NRO + Training Mode: held L3 enables only ledge
+trap/trump/menu, with L3 translated to L inside policy only. Release L3 or use a
+default Training menu/save/record chord to pass physical input through. Retains
+release tracking/session freshness; disables unrelated assists in a temporary
+test settings copy. Silent builds, standalone consoles and other modes retain
+normal controls/settings. No Training rebuild or new external plug-in required.
+Adds isolation/handoff tests and updates docs. Source only; no build or upload.
+
+Reuses attack-first ledge-walk preparation for Kirby Jump nair and Yoshi Neutral
+nair. Walking uses existing wait frames only, brakes toward a six-unit inset
+and never requires arrival before attack launch. Kirby Jump nair gains a brief
+0.30 drift nudge; Neutral drift, Yoshi short-hop/fast-fall and attack timing stay
+unchanged. Adds focused host regressions and updates fighter/sequence docs.
+
+Fixes diagnostic Training L3 autopilot activation by reading the physical hold
+independently of normal L's release-to-arm latch after resets/reassignment.
+Menu edits/navigation and Training shortcuts still suspend responses. Silent
+build and non-Training activation remain unchanged; adds hold/reset regressions.
+
+Kirby Neutral Inhale now turns toward the ledge before its timed neutral-B
+request. Jump bair replaces the failing tilt-cancel setup with a native-facing
+confirmed grounded turn, paired X+ZL short hop and buffered bair in jump squat;
+already back-facing Kirby skips the turn. Keeps drift and Neutral bair behavior.
+Adds both-side direction regressions and updates Kirby execution documentation.
+
+Replaces Kirby's Neutral get-up Forward tilt choice with stationary Down smash,
+aiming protection expiry at frame 13, midway through its 7–19 active window.
+Accounts for the neutral smash primer and releases A on native startup; adds
+a timing/menu regression and refreshes Kirby's generated and authored docs.
+
+Adjusts Yoshi Neutral nair for small-fighter coverage: launches eight frames
+earlier (16-frame active lead) and permits fast fall on the first confirmed
+nair descent instead of waiting until animation frame 15. Keeps paired short
+hop, brief drift, optional approach and Jump nair unchanged. Adds descent and
+launch regressions; updates timing docs. Height/contact require Switch testing.
+
+Samus Roll Grab immediately prepares inward facing on roll recognition when
+looking toward the ledge, then resumes existing grab positioning and timing.
+Already inward-facing or issued grabs keep their existing path. Shared Dark
+Samus recipes inherit the preparation. Adds mirrored direction regression/docs.
+
+Fixes Samus/Dark Samus homing missile selection by pairing a deliberate 0.70
+side input with B immediately on actionable option recognition across Neutral,
+Jump, Roll and Drop. Removes homing's neutral primer and separate facing wait;
+Super Missile keeps its prior flick path. Adds direction/dispatch/startup and
+Super-preservation regressions, updates missile documentation. Switch validation
+is still required for native missile selection and projectile contact.
+
+Makes committed ledge input delivery respect native game progress across stalls:
+fixed-size snapshots of both actors permit an expired request/session to survive
+only after fresh identity, controller-route and unchanged native-state checks.
+Progress, unknown clocks, release/menu edits and invalid actors retain normal
+expiry/cancellation; waiting movement and unrelated assists keep their watchdogs.
+No learned delay, timing offsets, network changes or new hooks. Applies to both
+variants; adds frozen/progress/identity regressions and updates delivery docs.
+
+Adds Pac-Man Fruit (stored) choices to Neutral and Jump get-up lists, preserving
+defaults. With player-prepared fruit/trampoline/spacing, requests neutral B on
+first actionable recognition without a vulnerability/travel wait; wrong-facing
+turns first. Releases B on native entry to avoid continued fruit charge. No
+auto-setup, item/article scans, fruit selection or trampoline edits. Adds both-
+side dispatch/release tests and docs; red-trampoline conversion is unverified.
+
+Adds independent fighter-configured onstage Roll read, initially Kirby only:
+saved menu Off (default) / Down smash. Filters normal forward/back ground rolls,
+tracks approach/body crossing with fixed-size state, and uses native instance
+protection/recovery timing plus Kirby's active window and estimated reach.
+No chase movement or ledge-roll setting changes; menu edits and higher-priority
+assists cancel pending input. Off skips extra opponent reads; no new hooks,
+item scans, delay learning or live files. Adds menu/geometry/input regressions
+and documents separate opponent-distance/move-offset ledge calibration.
+
+Fixes E0015 in both variants by initializing Roll read's empty output with a
+const-compatible struct literal inside State::new. Gameplay behavior unchanged.
+
+Improves held-L auto-shield: removes the idle/walk-only readiness prefilter,
+uses native guard availability, widens the swept warning envelope to 24x28 units
+over three frames, and forecasts configured opponents' tilt/down-smash/nair
+startup up to three frames ahead. Adds a four-native-frame tail to bridge small
+attack gaps without counting mapper polls or hitstop. Committed punishes retain
+priority; release/readiness loss cancels immediately. No projectile/grab scans,
+delay learning or new hooks. Adds startup/rate/hold regressions and updates docs.
+
+Adds two manual ledge-spacing walk caps relative to the existing config baseline:
+normal -0.02 (0.33 by default), near-full horizontal +0.03 (0.38), requiring
+95% horizontal and at most 15% vertical input. Preserves fine/vertical control
+and the 0.45 ceiling. Recipe movement, aerial drift and punish timing unchanged.
+Updates movement regressions, config comments and maintained controls docs.
+Adds lightweight Kirby held-L auto-duck as an opt-out exception to defensive
+shielding. Starts with verified normal grounded Falcon Punch only; requires
+early native crouch confirmation, near-stationary same-level solid-ground
+spacing and normal sizes. Competing/late threats retain shielding and committed
+punishes keep priority. Reuses the bounded roster pass and fixed-size state;
+adds no hooks, weapon scans or live HUD. Updates policy tests and maintained docs.
+Moves Kirby Auto-duck to an independent held-Y action with a saved Y mode row,
+ready for future compiled modes; removes the B-reverse binding. Integrates
+Kirby's in-range frame-4 down-tilt recovery forecast into normal held-L ledge
+autopilot, without a separate L3 binding or toggle; other fighters do not inherit
+it. Adds Kirby onstage Roll read Grab beside Off/Down smash, using standing-grab
+timing, in-place facing confirmation and bounded delivery with immediate native
+grab handback. Preserves ledge Roll grab and diagnostic Training's held-L3 test
+scope. Updates regression coverage, control references and fighter documentation.
+Reworks the saved menu as a transparent bottom-left single column with larger
+outlined text, gold selection and colored mode/mash states, using cached strings
+and the existing font. Minus now toggles visibility; Auto-mash is an editable
+menu row. Diagnostic Training compatibility uses L3 for our menu while retaining
+all configured gameplay features and normal L/Y/X controls. Training menu/save/
+record shortcuts hand raw input back until a fresh L3 tap resumes with our menu
+visible. No stock Training patch, new hooks, font assets or network changes.
+Updates input handoff regressions, generated fighter references and docs.
+
+Uses L3 to open/close the saved-options menu in all builds. X short-hop now
+requests only X and releases it at native jump squat, avoiding injected ZL
+shield/roll inputs with horizontal movement. X must be mapped to Jump. Updates
+control references and focused host regressions; no Switch build or upload.
+
+
+Makes menu visibility independent of the cached ImGui snapshot lock so an L3
+close request suppresses drawing without waiting for text publication. Defaults
+the configured onstage Roll read selection to Down smash; unsupported fighters
+remain excluded. L3 itself blocks roll-read activation during menu toggles.
+Adds close-after-edit/reopen regression coverage and verifies roll punish tests.
+Source only; no Switch build or upload.
+
+
+Removes committed-input stall preservation and its snapshots/native checks,
+restoring the 35 ms request expiry and 250 ms observation-gap reset everywhere.
+Yoshi Neutral nair enforces Short at execution, uses neutral X+A without ZL and
+releases Jump in native squat; its existing timing lead/drift/fast fall remain.
+Appends Yoshi Neutral Down smash using his front active frames 7-8 and the
+normal smash primer/startup-release sequence. Updates docs and host regressions.
+Source only; no Switch build, upload or hardware timing validation.
+
+
+Changes menu open/close to the L3+R3 chord, accepting either press order and
+one toggle per completed press; R3 alone retains turbo. Training shortcut
+handoff resumes with the same chord. Yoshi defaults to Roll tongue grab and
+Get-up Attack shield-grab; existing alternatives and nair drift are unchanged.
+Adds chord/default regressions and refreshes controls and fighter references.
+Source only; no Switch build or upload.
+
+
+Yoshi Neutral and Jump nair now apply full forward stick only during confirmed
+nair animation frames below 2, shortening the old 0.25-stick/below-4 nudge.
+Other fighters retain their existing drift windows; attack timings are unchanged.
+Updates fighter documentation and pulse/release host regression coverage.
+Source only; no Switch build or upload.
+
+
+Extends Yoshi Neutral and Jump nair full-forward drift to native animation
+frame 30 (about half a second at normal speed), ending on landing/interruption.
+Jump nair can retain a drift-only tail after its last hit; hitbox timings stay
+unchanged. Neutral nair preserves descending fast fall during horizontal drift.
+Updates docs and drift-tail/release regressions; no Switch build or upload.
+
+
+Yoshi Neutral nair now faces the remembered ledge, confirms native facing and
+immediately requests neutral X+A short hop on Neutral get-up recognition, with
+no vulnerability-time/spacing gate or waiting walk. Existing full-forward drift,
+jump release and descending fast fall remain. Adds unknown-timing and mirrored
+turn/launch regressions; updates fighter execution docs. No build or upload.
+
+
+Yoshi Jump nair now turns toward the remembered ledge and confirms native
+facing before short-hop launch, matching Neutral nair preparation. A correctly
+facing stance skips the turn. Aerial launch accepts native jump-ready turning
+states without waiting for locomotion readiness. Existing drift and attack
+timings remain. Extends mirrored-facing tests and docs; no build or upload.
+
+
+Adds immediate Yoshi Neutral Dair: confirm ledge-facing stance, short-hop with
+X and buffer down+A while releasing Jump in native squat, without timing or
+spacing waits. Retains full forward drift through animation frame 30 after
+dair acceptance; no automatic dair fast fall. Removes Yoshi Neutral Bair,
+Forward tilt and Up tilt choices/handlers. Updates catalog, docs and mirrored
+turn/jump/dair regressions. Source only; no Switch build or upload.
+
+
+Raises the near-full-horizontal manual ledge-spacing cap to fixed 0.60, retaining
+the slower baseline-minus-0.02 mode, threshold/vertical handling and digital
+stick-flick suppression. Recipe movement and attack timing are unchanged.
+Updates control/config references and host regressions; no build or upload.
+
+
+Restores Yoshi Neutral and Jump nair to a brief full-stick forward nudge below
+native nair animation frame 2, then neutral horizontal input. Neutral dair
+retains its separate frame-30 drift window. Other timings and movement settings
+are unchanged. Updates docs and nudge/release tests; no build or upload.
+
+
+Fixes Kirby Neutral bair forward-facing tilt failure by removing its attack-
+cancel route: prepare an owned 0.6-stick turnaround on recognition, confirm
+native facing, then neutral X short hop and backward+A during squat. Neutral
+launch does not inject ZL. Existing timing lead and drift remain. Adds mirrored
+front/back-facing regression coverage and updates docs; no build or upload.
+
+
+Replaces live Kirby Auto-duck's Falcon-only allowlist with active sphere/capsule
+world-geometry checks for cached fighters and up to 32 remembered weapon/item
+objects. A deferred ATTACK observer preserves its original arguments/call and
+records IDs only while selected Kirby is present. Held-Y reads use six-frame
+swept bounds and at most 32 active geometry slots; estimated crouch clearance
+requests down, low/large contacts choose shield. Normal-size solid-floor/native
+readiness gates and existing priorities remain. No hitbox/status writes. Adds
+geometry/defense tests and documents estimated bounds, discovery limits and
+required offline validation. No Switch build/upload or hardware safety claim.
+
+
+Broadens Kirby onstage Down-smash roll read to nearby ordinary rolls without a
+crossing requirement, observing up to 64 units and walking at 0.60 stick only
+when native walk/brake data, floor support and recovery budget permit. Releases
+movement in reach, uses the active window with a two-frame tail reserve, and bounds delivery
+until native startup. Onstage Grab and ledge-roll responses remain unchanged.
+Down-tilt trip follow-up now uses Down smash and recognizes grounded/downed
+re-hit damage immediately after trip states; forward-tilt trips retain forward
+smash. Adds approach, cancellation, nearby-roll and retrip tests and docs.
+No new hooks for these changes, Switch build, upload or hardware guarantee.
+
+
+Kirby Neutral down smash now uses its existing wait for a 0.65-stick ledge
+approach with the six-unit inset, floor support and braking, without delaying
+the frame-14 primer/frame-13 attack target for arrival or range. Explicit
+horizontal flick suppression keeps opt-in approaches as analog walking. Jump
+nair retains attack-first walking and now uses full forward drift after native
+nair acceptance through frame 32, neutral at 33 or landing/interruption. Updates
+priority/drift/input regressions and docs; no Switch build or upload.
+
+Kirby's ledge Roll Grab now walks immediately to a fixed 27.5-unit inward ledge
+inset, without tracking or reach subtraction, then uses existing timed grab
+checks. Other fighters and onstage Roll read are unchanged. Host regressions
+pass; this experimental spacing still needs Switch validation.
+Kirby ledge Roll Grab now dashes toward a 24.5-unit inward ledge inset; Yoshi
+uses the same fixed-stance approach at 20 units. Both retain one-unit arrival
+tolerance, braking and existing grab timing/reach checks. Host regressions pass;
+no Switch build or upload performed.
+Kirby/Yoshi fixed ledge-roll grabs return to 0.65-stick walking, retaining
+24.5/20-unit insets and one-unit tolerance; legal timed catches can interrupt
+the approach before arrival. Kirby onstage Roll read takes over on recognition,
+walks toward the short projection while waiting, and prioritizes the full native
+7–19 down-smash timing window over arrival/range. No delay learning or new hooks.
+Host regressions pass; Switch timing/spacing still need validation.
+Kirby Drop short-hop dair now launches with neutral X, then buffers directional
+down+A in native squat/takeoff instead of pairing Attack on the initial jump.
+The saved menu omits appended spacing hints and narrows to 275 pixels at 720p,
+retaining 21-pixel text and vertical wrapping. Host dair regression passes;
+no Switch build or upload performed.
+Advances Kirby Neutral get-up Down smash by two frames: neutral primer at 16
+frames before predicted vulnerability and Down+A at 15, targeting protection
+expiry at move frame 15 inside native activity 7–19. Keeps attack priority over
+walking/arrival; other down-smash responses are unchanged. Host regressions
+pass; no Switch build or upload performed.
+Yoshi Neutral get-up Nair now immediately short-hops with X+ZL (both mapped
+to Jump) and nudges toward the ledge, releasing both in squat. Neutral A waits
+for a native-frame schedule from the takeoff protection snapshot, retaining
+the 16-frame early-hit lead and existing accepted-nair drift/fast fall. Landing
+or interruption cancels; unknown timing withholds A. Other nair recipes stay
+unchanged. Adds delayed-input/short-hop regressions and docs; no Switch build
+or upload performed.
+Replaces Kirby's Y Auto-duck binding with a Finisher menu: one two-button
+short-hop Fair 1 > upward Fsmash or Dair > Dsmash attempt per press. Fresh
+hurtbox-hit confirmation gates the landing smash; shield/whiff, interruption,
+mode edits and native-time limits cancel. Native startup releases charge and
+held Y never loops. Auto-duck source tracking/scans and ATTACK observer hook
+installation are disabled, including with old configs; legacy default is false.
+No new hooks, enemy scans, runtime scripts or delay learning. Adds host route,
+binding and cancellation tests plus docs. Switch spacing/timing/performance
+still require validation; no Switch build or upload performed.
+Adds a compiled opponent-reference snapshot for 90 native fighter kinds and
+4,076 move entries: movement/weight/air physics, active spans, startup/total/
+landing/autocancel facts, shield/damage and additional stats with source hashes.
+No runtime JSON/network reads or opponent Kirby fallback; unknowns stay absent.
+Adds an initially-Off Whiff punish menu row for Kirby/Yoshi, verifying known
+grounded no-contact recovery against native motion, active hits, cancel ability
+and end timing. Kirby chooses reachable Dtilt/Fsmash; Yoshi attempts a confirmed
+turn, two-button short-hop bair drag-down into conditional landing Fsmash, also
+available on Y. Shared input priority/Training/session fences remain; no new
+hooks. Adds importer/data/policy/sequence tests and documentation. Initial
+spacing, combo validity, static-data cost and performance need Switch testing;
+no Switch build or upload performed.
+Restores Yoshi's shared tracked walking ledge-roll grab. Kirby now runs to a
+20-unit inward ledge inset, brakes within one unit and waits for native timed
+grab contact instead of taking an early approach grab. Finisher starters buffer
+directional A in confirmed jump squat, release both Jump buttons and retry
+unaccepted attacks with native-progress hold/release gaps until exact aerial
+acceptance. Adds regression coverage and documents static profile startup/cache
+behavior. No version bump, Switch build, upload or on-device validation.
+Verifies Yoshi's bair finisher shares Kirby's squat-buffered A delivery and
+native-progress retry/release path. Extends raw-overlay regression coverage to
+Yoshi in both directions, duplicate polls, hitstop, ignored attacks and exact
+bair acceptance; existing turnaround/early-hit/landing-Fsmash checks remain.
+Documentation updated; no gameplay timing changes, Switch build or upload.
+Shares lazy, fixed-size per-observation fighter facts across all live assist
+readers, with no retained native pointers or cross-callback cache. Centralizes
+motion-progress arithmetic and event deduplication across action schedulers;
+keeps existing move timing, transition allowances, rate bases, timeout policies
+and freshness fences. Readiness/contact/geometry queries stay live. Adds snapshot
+and clock regressions plus extension documentation; host-only validation, no
+Switch build/upload or verified online/performance guarantee.
+Restores Kirby down-tilt trip follow-ups to forward smash: the helper previously
+explicitly selected down smash. Disconnects live whiff punish and removes its
+menu row while retaining reference/prototype source. Onstage roll down smash
+now requires approaching/crossing history, feasible movement and simultaneous
+reach/vulnerability overlap; timing alone cannot force an out-of-range attack.
+Adds explicit shared action ownership, interruption rules and losing-plan
+cancellation, separating manual finishers from automatic fair confirms. Adds
+policy and actual live-wiring host regressions; no Switch build/upload.
+Removes a redundant preliminary shortcut assignment reported by the 1.6.5
+build; final action ownership still selects and delivers shortcut inputs.
+R3 alone now toggles the top-left single-line menu, with a separate classic
+monitor-chord handoff. Adds opt-in Kirby idle crouch and down-tilt facing rows,
+Yoshi onstage roll-smash/grab profiles with distinct front/rear sweep windows,
+shared move input recipes and airborne directional-aerial selection. Kirby Fair
+finisher waits for the short-hop apex and fast-falls during accepted startup.
+Ledge trump slows near the boundary and countersteers on runoff; full horizontal
+autopilot spacing requests maximum walk input with dash aliases suppressed.
+Source/host checks only; on-console timing and monitoring still need validation.
+Restores hold-L3 turbo teabag with the existing native-progress crouch/walk
+oscillator; R3 remains dedicated to menu visibility. Legacy turbo config aliases
+are preserved. No Switch build or upload performed for this control change.
+Compacts the top-left menu with 19px reference text, tighter row spacing/padding
+and a closer corner inset; retains bold shadows, colors and single-line rows.
+Fixes idle crouch bobbing by retaining Down through native crouch states and
+idle animation wraps; physical input and higher-priority actions still take over.
+Changes Kirby Dtilt face to a downward-diagonal reversal toward the latest
+opponent direction, including during down-tilt recovery. Preserves physical
+mashed Attack edges; removes the standing-turn sequence and queued attack.
+Fixes the Y Fair finisher dropping confirmed hits at frame 17. Any actual fair
+hit, including landing-transition contact, now retains the up-angled Fsmash
+follow-up and aims it toward the nearest opponent on landing. Dair is unchanged.
+Caps full-horizontal manual autopilot spacing at 0.50 stick instead of 1.00,
+retaining dash-flick suppression and the existing lighter-input walking cap.
+Keeps the saved-options panel visible during default Training ZL save/load;
+resumes on shortcut release without R3 and rearms held-L ledge practice only.
+Persistent Training menus/recording retain their explicit R3 resume behavior.
+Fixes Dtilt facing losing its horizontal reversal bits to the walk filter.
+Uses a 0.80 downward-diagonal aim, preserves aim across down-tilt recovery gaps,
+and discovers opponents with Dtilt face enabled independently of other assists.
+Physical down-tilt aim now uses manual-tool priority over ledge preparation.
+
+Kirby Idle crouch and Dtilt face default on; held L suspends idle crouch.
+Adds default-on Jab > Grab: neutral held A confirms jab 1 and requests a legal
+standing grab after six advancing frames; taps remain physical and held A does
+not auto-pummel. Reuses manual action ownership and native catch readiness.
+
+Dtilt facing prepares the directional Down angle before A and preserves manual
+input priority through native down-tilt recovery gaps. Physical attack edges
+remain unchanged; pre-attack aiming stays passive. Source/host checked only.
+
+Adds default-off Yoshi Jab lock menu mode: only attributed down-tilt hits arm
+a bounded ground-checked chase; missed techs attempt jab 1 into confirmed-lock
+down smash, while techs attempt grabs using native readiness/recovery windows.
+Shared detector and fighter policy; dedicated ownership overrides background
+roll reads. No new hook or runtime file loads. Host checked; Switch tuning needed.
+
+Fixes premature finisher cancellation while buffered Jump waits for native
+acceptance: bounded 24-frame budget, released Jump, no added scheduling delay.
+Native takeoff status/situation overlap no longer cancels finishers or shared
+ledge aerials. Dtilt aim survives its hitstop and preserves physical tilt-stick
+Down instead of clearing C-stick for left-stick-only ownership. Yoshi jab-lock
+acceptance gets the same bounded budget. No delay learning or move-timing edits.
+Host regressions added; online validation still required.
+
+Moves Kirby jab-to-grab from held A to a neutral A+B chord; A alone is normal.
+Consumes B before mapping to avoid A+B Smash, stands from crouch before jab,
+confirms jab 1 and releases A even in hitstop, then waits for jab recovery and
+native grab readiness. Releasing the chord keeps the committed attempt; bounded
+delivery tolerates queued inputs. Capture returns control without automatic
+pummels/specials. Updates controls/docs and host regressions; no build/upload.
+
+Allows Down smash Roll read to acquire punishable rolls while shielding.
+Releases physical/automatic shield and commits ownership through shield drop,
+budgets shield-release plus attack/approach time, and attacks only on native
+smash readiness. Shieldstun, late rolls and unknown timing remain excluded.
+Adds held-shield and recovery regressions; no new hooks/reads or build/upload.
+
+Unifies Yoshi neutral/jump get-up nair as immediate neutral Jump+A; buffers
+Yoshi dair and Kirby jump bair in confirmed jump squat. Restores Kirby jump
+nair's brief nudge and preserves manual spacing for neutral down smash.
+Prepares grounded facing during protection and shortens rejected single-move
+input retry gaps using native progress. Portable regressions only; no mod build
+or Switch/online validation.
+
+Prioritizes ledge trapping and roll reads over optional punishes and manual
+helpers; only native safety responses interrupt their committed sequences.
+Keeps crouch/turnaround-tilt assistance last, reserves armed ledge waits, and
+removes lower-mode vetoes and stale input filters from timed punish delivery.
+Portable ownership/integration checks only; no mod build or Switch validation.
+
+Adds diagnostic-only readable mode/priority explanations and saved-choice
+summaries, with fixed-size evidence batched at most four times per second and
+formatted by the existing bounded background logger. Clarifies ledge outcomes
+without claiming unverified hits. Stacks the compact diagnostic result below
+saved options along the left edge. Portable checks only; no mod build/upload.
+
+Restores the shared manual walk cap during armed ledge-autopilot waits for all
+fighters. Explicit attack/drift inputs, owned release frames and roll reads
+retain priority. Host regressions cover both directions across the compiled
+fighter catalog; no mod build or Switch validation.
+
+Allows Kirby Y starters through grounded walking, running, turning and braking,
+with a bounded pending launch when native jump readiness changes. Jab-to-grab
+uses actual native jab-cancel plus catch readiness instead of waiting for idle;
+a short forward walk is only a legal fallback when catch is not yet available.
+Preserves ledge/roll priority. Portable checks only; no mod build or Switch timing
+claim, including no guaranteed 14-frame grab.
+
+Fixes static live-state initialization by using a const-compatible jab-grab
+readiness literal. The host integration check now compiles that production
+initializer in a const context. No gameplay timing changes or mod build/upload.
+
+Adds configurable adaptive auto-DI for all fighters: weak-launch attacker
+separation or strong-launch survival-axis heuristics using copied reserved
+launch velocity. Holds DI over the final three victim-hitstop observations,
+shares safety priority with SDI, and yields to deliberate manual input. Bounded
+cached calculations and diagnostic explanations; no trajectory/KO/combo guarantee,
+mod build, upload or on-device validation.
+
+Restores the pre-vertical-change shallow air-dodge slide vector (0.9588,
+-0.2839). Buffers Guard in confirmed late jump squat/early native jump instead
+of waiting for later airborne/readiness snapshots, handles mixed takeoff flags,
+and retains pending hop/dodge ownership through native stop without new presses.
+Host timing/angle regressions only; no mod build/upload or online validation.
+
+Adds constant configurable spot-dodge defense against nearby ordinary standing,
+dash and pivot grabs, using opponent timing/reach/facing plus a bounded roster
+forecast. Requests Down+Guard only with native ground-dodge readiness, once per
+observed grab, and yields to ledge/roll/punish priority. Includes diagnostic
+proposal/acceptance evidence; command grabs and guaranteed collision avoidance
+are not modeled. Host checks only; no mod build/upload or device validation.
+
+Adds saved Spot punish and Grab dodge+punish toggles, with close down-smash and
+far forward-smash recovery coverage. Roll D/F-smash mode gains far forward-smash
+coverage. These option reads outrank ledge and other optional modes, remain
+eligible while L is held, and share one input owner; native safety/readiness
+still apply. Bounded copied-roster forecasts and one attempt per option; reach
+estimates require calibration. No docs, mod build/upload or device validation.
+
+Fixes the live grab-dodge handoff borrow through MutexGuard by ending the helper
+borrow before recording the punish target. Adds a host compile/runtime regression
+using the actual production handoff block and MutexGuard. No gameplay timing or
+version changes; no mod build/upload.
+
+Kirby jab-grab now gives one gentle forward frame at native recovery, then
+retries grab with fresh native-frame presses until startup, without a range gate.
+
+Adds a Kirby A+B menu choice between jab-to-grab and jab-to-down-smash,
+with native-frame retries until startup and no Off selection.
+
+Idle crouch now caps grounded walking below native dash onset and ducks near
+opponents or observed duckable fighter/projectile hitboxes at posture priority.
+
+Adds Crouch menu choices Auto, Always (idle), and Off, retaining posture priority.
+
+Kirby combo starters can acquire airborne jumps/falls with a native floor/physics
+landing forecast. Both routes retain descending Down through airtime; delayed
+dair acceptance rearms its fast-fall flick. Automatic fair follow-ups also hold Down.
+
+Auto-read smash, roll-grab and grab-dodge delivery now retries bounded native-frame
+press/release inputs until acceptance while retaining reach/recovery checks. Frozen
+idle clocks use observed opponent progress; no fixed network-delay offset is added.
+
+Audits remaining native input delivery: opening jab and jab-lock requests now
+retry with release gaps until acceptance, retaining live legality/range windows.
+
+Restores original idle-only crouch and On/Off menu, removing proximity, hitbox
+and walk-cap changes. Fixes airborne starter ray closure f32 inference.
+
+Sets the requested release version to 1.7.1 for versioned build output.
+
+Diagnostic snapshots now explain every mode, native actions and animation frames.
+The left menu shows live mode snapshots alongside completed ledge results;
+stale-match cards are invalidated and SD write/flush failures are reported.
+
+Verifies idle crouch yields immediately to every other action owner, including
+spot/grab punish preparation, without blocking proposal generation.
+
+X short hop retains fresh grounded presses through native stop. Kirby combo
+starters request X immediately without ZL or a jump-term wait, preserve takeoff
+stick input, and release at native squat while retaining higher-mode priorities.
+
+Audits shared offline/online input paths. Cancels stale/interrupted dash pivot
+and dash-walk before cached output and on combat takeover. Trip/fair follow-up
+pulses and ledge-trump timeout now require native motion progress, not changed
+target/hit/geometry facts. Roll reads reject large clock gaps and preserve grab
+tracking across roster slot changes. Repairs the portable menu test imports.
+Keeps held physical X suppressed after short-hop ownership ends, while other
+owners' explicitly requested synthetic jumps remain deliverable.
+Manual attack/jump/shield/C-stick input also cancels dash assistance before
+native startup feedback, preserving the physical action's directional input.
+
+Fixes A+B follow-up stalling when its one-frame forward input has no separately
+observed WALK state: begin native grab/down-smash retries after that input.
+Marks the X shortcut's mapped jump with native JumpMini, preserving its held-X
+quarantine and other modes' full hops without injecting shield or attack.
+
+Adds Kirby Neutral -> Cross-up grab as a separate saved ledge option. Attempts
+a bounded grounded crossing toward the ledge side, confirms inward facing,
+then times standing-grab delivery against observed getup protection/recovery.
+Keeps an edge inset, ground probes, native-clock retries and existing priority;
+hands back on a blocked/expired attempt, target loss or native grab startup.
+
+Fixes combo starters full-hopping under delayed online startup feedback by
+applying native JumpMini to their owned takeoff requests as well as physical X.
+Verifies fair selection precedes the descending Down flick, then holds Down
+through duplicate polls/hitstop until landing without repeated jumps.
+
+Fixes the separate automatic manual fair-1 -> Fsmash helper forgetting its hit
+at frame 17, normal falling, or skipped native observations. Retains confirmed
+hit 1 until landing and buffers upward Fsmash through landing lag, with native
+startup release and damage/grab/dodge interruption. Handles mixed landing flags
+and first-hit evidence reported on the immediate landing transition.
+
+Reduces silent-build observation overhead without lowering reaction cadence:
+skips already-published callback setup after route refresh while retaining
+roster discovery, reuses identical floor-support probes only within a callback,
+omits floor forecasts unused by grounded combo starts/held rejected triggers,
+and prunes far-side ledge probes that cannot beat an already found nearer edge.
+
+Prevents menu/result overlays lingering after leaving Elite/warmup matchmaking:
+requires a fresh connected local fighter for mapper visibility and adds a
+render-side fighter-observation timeout when callbacks stop. Saved choices
+remain cached; stale diagnostic cards clear when the display expires.
+
+Removes live recovery/two-frame interception and its opponent scans/forced ledge
+searches. Combo buttons now start only grounded; deletes airborne-entry floor
+rays and landing prediction, retaining grounded short hops, fast-fall and hit
+follow-ups. Consolidates mode-setting locks, shares repeated target direction,
+and skips disabled grab-roster and movement-only attack-readiness queries.
+
+Gates ledge attack-readiness and jump-physics observations behind same-pass
+ledge/getup acquisition or an ongoing response, retaining automatic positioning
+and target-loss follow-ups. Completed visits stop tracking ordinary onstage
+targets; approach threat scans yield to the ledge policy's own shield responses.
+
+Defers roll/grab-dodge/recovery-punish readiness queries until a matching option
+is observed, retaining same-observation responses and empty-target cleanup.
+Skips disabled recovery profile lookups and turnaround-tilt enemy scans outside
+usable grounded states, retaining down-tilt hitstop buffering and fair re-aiming.
+
+Reserves detected ledge visits against general roll/spot/grab read owners,
+including previously committed reads, while preserving safety priority and
+normal reads between visits. Idle crouch yields on physical button history
+and release edges as well as active buttons, movement and higher-priority tools.
+
+Makes automatic smash retries less mechanical: the first eligible smash remains
+immediate, while ignored inputs retry with short uneven press/release bursts
+driven only by native game-clock progress, not repeated online controller polls.
+
+Adds a Brother control-layout preset for R/ZR Jump, ZL Shield, L Special and X
+Grab, translating assist actions while moving held ledge assist to L3. The
+existing enabled=false setting now bypasses mapper and fighter observation work
+at the earliest safe point for low-overhead unassisted play after restart.
+Kirby's neutral-getup nair now short-hops immediately, drifts fully inward, and
+delays nair five native updates; jump-getup nair attacks immediately. Cross-up
+grab now rolls straight toward the ledge and grabs as soon as native roll ends.
+Restores the canonical mapped-button value in the final mapper composition
+scope, fixing all movement, shortcut, jab and posture references in live builds.
+Adds a version-only multi-Switch uploader with fixed safe routing: .105 receives
+silent and .142 receives diagnostic, while both retain backup/hash verification.
+Marks committed short-hop ledge Nair takeoff samples as native JumpMini, keeping
+Kirby's neutral- and jump-getup Nair hops short even with delayed online status.
+Fixes Kirby's ledge-roll grab missing long native rolls: observed inward root
+travel now extends the walking catch point instead of chasing a stale fixed spot.
+Diagnostic upload confirmation is now limited to .105; the fixed .142 diagnostic
+route runs directly, while the multi-Switch wrapper always assigns .105 silent.
+Adds build_variants.py -upload: after both variants build and package successfully,
+it runs the version-matched fixed silent/diagnostic multi-Switch upload command.
+Keeps native JumpMini tied to the committed short-hop recipe plus the cached
+ledge X request, avoiding loss when mapper timing and policy output differ.
+Carries the short-hop marker in the cached ledge output across pre-map state
+updates so delayed online takeoff requests retain native JumpMini.
+
+Fixes Kirby Neutral/Jump get-up nairs and Yoshi ledge nairs to mark their
+committed launches as native short hops through final mapping. Kirby Neutral
+nair delays A by five native animation frames with 25% inward drift; Jump nair
+pairs A immediately with 50% drift. Yoshi's facing-independent nairs launch
+immediately and retain their brief 25% nudge. Kirby Neutral down tilt and down
+smash use earlier observed vulnerability/delivery edges while retaining their
+real active windows. Adds focused host regressions; no mod build or upload was
+performed.
+
+Makes Yoshi's bair-to-Fsmash starter retain its native short-hop marker and
+hold Down from the aerial apex for the earliest legal fast fall. Grounded
+canonical X now requests JumpMini independently of fighter and higher-priority
+policy ownership. D-pad Left/Right replace the former slide shortcut with
+bounded left/right B-reverse sequences; the legacy config key remains accepted.
+
+Replaces Kirby's simultaneous A+B jab-follow-up trigger with a physical Jab 1,
+A release, then fresh mapped-Grab press. The Grab edge is consumed during jab;
+native recovery/cancel readiness then drives one forward frame followed by the
+selected Grab or down-smash retry at the earliest legal offline/online frame.
+
+Retains a fresh D-pad Left/Right B-reverse direction across the one-observation
+native transition-readiness lag. Once neutral special becomes legal it emits
+the complete neutral, Special, directional-flick sequence without analog help.
+
+Yoshi's bair-to-Fsmash starter now launches directly from full sprint with a
+one-shot short hop plus full reverse input, retains the turnaround through jump
+squat, then attacks and drifts back toward the target before its fast fall.
+
+Yoshi's neutral-getup Nair punish now waits ten advancing native frames after
+recognizing Cliff Climb before beginning its existing short-hop Nair sequence.
+
+Yoshi's jump-getup Nair now uses 50% inward drift after native Nair acceptance;
+neutral-getup Nair retains its separate 25% drift and ten-frame pause.
+
+Extends Yoshi's jump-getup Nair to full inward drift through Nair frame 8;
+neutral-getup Nair keeps 25% strength but now retains it through frame 6.
+
+Removes Yoshi's neutral-getup Nair pause while retaining its extended 25%
+drift, and keeps jump-getup Nair at full drift. Yoshi's neutral-getup forward
+and down smashes now schedule one native frame earlier so their first active
+windows meet protection expiry instead of arriving after shielding is legal.
+
+Kirby's Neutral/Jump get-up Nairs now emit exactly one mapped short-hop Jump
+edge instead of retrying AX after a release gap while native squat feedback is
+delayed. Down tilt, down smash and grounded Stone schedule one additional native
+frame early to account for their observed training-room delivery offset.
+"""
+
+
+[package.metadata.skyline]
+titleid = "01006A800016E000" # Smash Ultimate
+
+# Skyline loads a native dynamic library. rlib also supports Rust-side tooling.
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+# Skyline supplies hooks/native bindings; our local core supplies testable policy.
+# A Cargo dependency imports code, not physical controller packets.
+[dependencies]
+skyline = "0.6.0"
+imgui-api = { git = "https://github.com/Coolsonickirby/imgui-api", rev = "9259902433138ec9c9ef9e4b152de01403f9456f", optional = true }
+kirby_assist_core = { path = "crates/kirby_assist_core" }
+
+# Logging is a compile-time choice, independent of optimized/debug profiles.
+# The default build is silent. Add --features diagnostic-logging for testing.
+# Features are decided by the compiler and cannot be toggled in config.txt.
+# Runtime settings are read from the SD file by LiveConfig::parse instead.
+[features]
+default = ["imgui-menu"]
+diagnostic-logging = ["kirby_assist_core/diagnostic-logging"]
+# The battle combo engine is always available; only rendering is optional.
+# Disable default features for a headless build without the external ImGui host.
+imgui-menu = ["dep:imgui-api"]
+
+[profile.dev]
+panic = "abort"
+
+# Release optimization changes compilation, not the tool's runtime settings.
+[profile.release]
+panic = "abort"
+lto = true

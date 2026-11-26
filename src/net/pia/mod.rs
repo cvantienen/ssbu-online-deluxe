@@ -139,24 +139,6 @@ fn on_station_connection_changed(
         .auto_select_profile(is_valid_online_mode(), new_num_connected > 1);
 }
 
-fn send_pia_data_hook(_station: ConnectedStation, data: &mut [u8]) {
-    let latency_bits = LatencySliderManager::instance()
-        .active_latency()
-        .unwrap_or_else(|| LatencySliderManager::instance().selected_latency())
-        .to_bits();
-    let rps_bits = match is_in_real_game() {
-        false => RenderProfileManager::instance().selected_render_profile_settings(),
-        true => RenderProfileManager::active_render_profile_settings(),
-    }
-    .to_bits();
-    let payload = PiaCustomNetPacket {
-        version: PIA_CUSTOM_COMMS_VERSION,
-        latency_bits: latency_bits,
-        render_profile_settings_bits: rps_bits,
-    };
-    data.copy_from_slice(payload.as_bytes());
-}
-
 fn receive_pia_data_hook(station: ConnectedStation, data: &[u8]) {
     let id = station.get_id();
     let stations_table = CONNECTED_STATION_TABLE_ATOMIC_VIEW.load();
@@ -189,7 +171,6 @@ pub(super) fn install() {
     StationConnectionManager::register_station_connection_changed_callback(
         on_station_connection_changed,
     );
-    StationConnectionManager::register_station_data_send_hook(send_pia_data_hook);
     StationConnectionManager::register_station_data_received_hook(receive_pia_data_hook);
 
     #[cfg(feature = "dummy_connection")]
